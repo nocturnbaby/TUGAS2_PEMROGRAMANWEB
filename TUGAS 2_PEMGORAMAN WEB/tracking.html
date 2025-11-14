@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tracking DO - SITTA UT</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="container">
+    <header class="header">
+      <h1>Tracking Delivery Order (DO)</h1>
+      <p class="subtitle">Tambah DO baru, lihat riwayat, dan detail perjalanan</p>
+    </header>
+
+    <nav class="nav">
+      <a class="btn" href="index.html">Beranda</a>
+      <a class="btn" href="stok.html">Stok Bahan Ajar</a>
+    </nav>
+
+    <section class="card">
+      <h3>Tambah DO Baru</h3>
+      <form @submit.prevent="addDO">
+        <div class="form-row">
+          <input v-model="form.nim" placeholder="NIM" class="input" required/>
+          <input v-model="form.nama" placeholder="Nama Penerima" class="input" required/>
+          <select v-model="form.ekspedisi" class="input" required>
+            <option value="">Pilih Ekspedisi</option>
+            <option v-for="e in pengirimanList" :key="e.kode" :value="e.kode">{{e.nama}}</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label class="small">Pilih Paket</label>
+          <select v-model="form.paket" class="input" required>
+            <option value="">— Pilih Paket —</option>
+            <option v-for="p in paket" :key="p.kode" :value="p.kode">{{p.kode}} — {{p.nama}}</option>
+          </select>
+
+          <div v-if="selectedPaket" style="min-width:220px;">
+            <div class="small">Isi paket:</div>
+            <ul class="small">
+              <li v-for="code in selectedPaket.isi" :key="code">{{code}}</li>
+            </ul>
+            <div class="small">Harga: <strong>{{formatCurrency(selectedPaket.harga)}}</strong></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="small">Tanggal Kirim</label>
+          <input v-model="form.tanggalKirim" type="date" class="input" required/>
+          <input v-model.number="form.total" type="number" placeholder="Total Harga" class="input" required/>
+        </div>
+
+        <div class="row" style="margin-top:8px;">
+          <button class="btn-primary" type="submit">Tambah DO</button>
+          <button type="button" class="btn-ghost" @click="resetForm">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Riwayat DO</h3>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Nomor DO</th>
+            <th>Nama</th>
+            <th>Ekspedisi</th>
+            <th>Tanggal Kirim</th>
+            <th>Paket</th>
+            <th>Total</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(d, nomor) in trackingSorted" :key="nomor">
+            <td>{{nomor}}</td>
+            <td>{{d.nama}}</td>
+            <td>{{d.ekspedisi}}</td>
+            <td>{{d.tanggalKirim}}</td>
+            <td>{{d.paket}}</td>
+            <td>{{formatCurrency(d.total)}}</td>
+            <td><button class="btn-ghost" @click="toggleDetail(nomor)">{{ expanded[nomor] ? 'Sembunyikan' : 'Detail' }}</button></td>
+          </tr>
+          <tr v-if="trackingKeys.length===0"><td colspan="7" class="small">Belum ada DO.</td></tr>
+        </tbody>
+      </table>
+
+      <div v-for="nomor in trackingKeys" :key="'detail-'+nomor" v-if="expanded[nomor]" class="card" style="margin-top:12px;">
+        <h4>Detail {{nomor}}</h4>
+        <div class="small"><strong>NIM:</strong> {{tracking[nomor].nim}} • <strong>Nama:</strong> {{tracking[nomor].nama}}</div>
+        <div class="small"><strong>Status:</strong> {{tracking[nomor].status}}</div>
+        <div style="margin-top:8px;">
+          <div class="small"><strong>Perjalanan:</strong></div>
+          <ol class="small">
+            <li v-for="(p,i) in tracking[nomor].perjalanan" :key="i">{{p.waktu}} — {{p.keterangan}}</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer small">Nomor DO otomatis: Contoh, DO2025-0001 (tahun + nomor urut)</footer>
+  </div>
+
+  <!-- Vue 2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+  <script src="js/dataBahanAjar.js"></script>
+  <script src="js/tracking-app.js"></script>
+</body>
+</html>

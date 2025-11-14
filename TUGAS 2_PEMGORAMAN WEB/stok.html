@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stok Bahan Ajar - SITTA UT</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="container">
+    <header class="header">
+      <h1>Stok Bahan Ajar</h1>
+      <p class="subtitle">Kelola stok, filter, sort, dan tambah bahan ajar.</p>
+    </header>
+
+    <nav class="nav">
+      <a class="btn" href="index.html">Beranda</a>
+      <a class="btn" href="tracking.html">Tracking DO</a>
+    </nav>
+
+    <section class="card">
+      <div class="grid cols-3">
+        <div>
+          <label class="small">Filter UT-daerah</label>
+          <select v-model="filters.upbjj" class="input">
+            <option value="">— Semua —</option>
+            <option v-for="u in upbjjList" :key="u" :value="u">{{u}}</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="small">Filter Kategori</label>
+          <select v-model="filters.kategori" class="input" :disabled="!filters.upbjj && kategoriOptions.length===0">
+            <option value="">— Semua —</option>
+            <option v-for="k in kategoriOptions" :key="k" :value="k">{{k}}</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="small">Filter Stok Khusus</label>
+          <select v-model="filters.special" class="input">
+            <option value="">— Semua —</option>
+            <option value="below">Stok &lt; Safety</option>
+            <option value="zero">Stok = 0</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <div class="controls">
+          <label class="small">Sort by</label>
+          <select v-model="sortBy" class="input">
+            <option value="judul">Judul</option>
+            <option value="qty">Jumlah Stok</option>
+            <option value="harga">Harga</option>
+          </select>
+
+          <button class="btn-ghost" @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'">Urut: {{sortDir}}</button>
+          <button class="btn-ghost" @click="resetFilters">Reset Filter</button>
+        </div>
+      </div>
+
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Kode / Judul</th>
+            <th>Kategori</th>
+            <th>UT-Daerah</th>
+            <th>Lokasi</th>
+            <th>Stok</th>
+            <th>Safety</th>
+            <th>Status</th>
+            <th>Catatan</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, idx) in filteredAndSorted" :key="item.kode">
+            <td><strong>{{item.kode}}</strong><div class="small">{{item.judul}}</div></td>
+            <td>{{item.kategori}}</td>
+            <td>{{item.upbjj}}</td>
+            <td>{{item.lokasiRak}}</td>
+            <td>{{item.qty}}</td>
+            <td>{{item.safety}}</td>
+            <td>
+              <span class="status" :class="statusClass(item)">
+                <span v-html="statusEmoji(item)"></span>
+                <span class="small" style="margin-left:6px;">{{statusText(item)}}</span>
+              </span>
+            </td>
+            <td v-html="item.catatanHTML"></td>
+            <td>
+              <button class="btn-ghost" @click="openEdit(idx)">Edit</button>
+            </td>
+          </tr>
+          <tr v-if="filteredAndSorted.length===0">
+            <td colspan="9" class="small">Tidak ada data sesuai filter.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Form tambah / edit -->
+    <section class="card">
+      <h3>{{ editingIndex === null ? 'Tambah Bahan Ajar Baru' : 'Edit Bahan Ajar' }}</h3>
+      <form @submit.prevent="saveItem">
+        <div class="form-row">
+          <input v-model="form.kode" placeholder="Kode (unik)" class="input" required/>
+          <input v-model="form.judul" placeholder="Judul" class="input" required/>
+          <select v-model="form.kategori" class="input" required>
+            <option value="">Pilih Kategori</option>
+            <option v-for="k in kategoriList" :key="k">{{k}}</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <select v-model="form.upbjj" class="input" required>
+            <option value="">Pilih UT Daerah</option>
+            <option v-for="u in upbjjList" :key="u">{{u}}</option>
+          </select>
+          <input v-model="form.lokasiRak" placeholder="Lokasi Rak" class="input" required/>
+          <input v-model.number="form.harga" type="number" placeholder="Harga" class="input" required/>
+        </div>
+        <div class="form-row">
+          <input v-model.number="form.qty" type="number" placeholder="Jumlah Stok" class="input" min="0" required/>
+          <input v-model.number="form.safety" type="number" placeholder="Safety Stock" class="input" min="0" required/>
+          <input v-model="form.catatanHTML" placeholder="Catatan (boleh HTML)" class="input"/>
+        </div>
+
+        <div class="row">
+          <button class="btn-primary" type="submit">{{ editingIndex === null ? 'Tambah' : 'Simpan Perubahan' }}</button>
+          <button type="button" class="btn-ghost" @click="resetForm">Batal</button>
+          <button v-if="editingIndex!==null" type="button" class="btn-danger" @click="deleteItem">Hapus</button>
+        </div>
+      </form>
+    </section>
+
+    <footer class="footer small">Catatan: Statusnya menggunakan simbol ini, ya! (✅, ⚠️, ❌)</footer>
+  </div>
+
+  <!-- Vue 2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+  <script src="js/dataBahanAjar.js"></script>
+  <script src="js/stok-app.js"></script>
+</body>
+</html>
